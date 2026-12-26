@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowBoard — CodeAlpha Project Management Tool</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <div id="authGate" class="auth-gate hidden">
+    <div class="auth-card">
+      <div class="brand-row">
+        <span class="brand-badge">FB</span>
+        <div>
+          <h1>FlowBoard</h1>
+          <p class="muted">Collaborative Project &amp; Sprint Workspace</p>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabLogin">Sign In</button>
+        <button type="button" class="tab" id="tabRegister">Create Account</button>
+      </div>
+
+      <form id="authForm" class="stack">
+        <div class="field hidden" id="regNameField">
+          <label for="authName">Full Name</label>
+          <input id="authName" type="text" placeholder="Jordan Taylor" />
+        </div>
+        <div class="field hidden" id="regRoleField">
+          <label for="authRole">Role / Title</label>
+          <input id="authRole" type="text" placeholder="Backend Engineer" />
+        </div>
+        <div class="field">
+          <label for="authEmail">Work Email</label>
+          <input id="authEmail" type="email" required placeholder="elena@demo.com" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required placeholder="••••••••" minlength="6" />
+        </div>
+        <p class="error-text hidden" id="authError"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="authSubmitBtn">Sign In</button>
+      </form>
+
+      <div class="demo-accounts">
+        <div class="muted" style="font-size:0.8rem;margin-bottom:8px;">Quick Demo Sign-In (Password: <code>Demo@1234</code>):</div>
+        <div class="demo-btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" data-demo="elena@demo.com">Elena (Lead)</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-demo="marcus@demo.com">Marcus (Dev)</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-demo="sofia@demo.com">Sofia (Design)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workspace App -->
+  <div id="workspaceShell" class="workspace-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <span class="brand-badge">FB</span>
+          <strong>FlowBoard</strong>
+        </div>
+        <span class="ws-pill" id="wsStatusPill" title="WebSocket Connection Status">● Connecting</span>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">
+          <span>Projects</span>
+          <button type="button" class="btn-icon" id="openNewProjectBtn" title="Create Group Project">+</button>
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </div>
+
+      <div class="sidebar-footer" id="currentUserCard"></div>
+    </aside>
+
+    <div class="main-area">
+      <header class="board-header">
+        <div>
+          <h2 id="activeProjectName">Select a project</h2>
+          <p class="muted" id="activeProjectDesc"></p>
+        </div>
+
+        <div class="board-controls">
+          <div class="member-stack" id="memberStack"></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="inviteMemberBtn">+ Add Member</button>
+          <button type="button" class="btn btn-primary btn-sm" id="openNewTaskBtn">+ New Task</button>
+
+          <div class="notif-wrap">
+            <button type="button" class="notif-btn" id="notifBellBtn" aria-label="Notifications">
+              🔔 <span class="notif-badge hidden" id="notifBadge">0</span>
+            </button>
+            <div class="notif-dropdown hidden" id="notifDropdown">
+              <div class="notif-head">
+                <strong>Notifications</strong>
+                <button type="button" class="btn btn-secondary btn-sm" id="markAllReadBtn">Mark all read</button>
+              </div>
+              <div id="notifList" class="notif-list"></div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" id="signOutBtn">Sign Out</button>
+        </div>
+      </header>
+
+      <main class="kanban-board" id="kanbanBoard"></main>
+    </div>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div class="modal-backdrop hidden" id="newProjectModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Group Project</h3>
+        <button type="button" class="btn-icon" id="closeProjectModal">&times;</button>
+      </div>
+      <form id="newProjectForm" class="stack">
+        <div class="field">
+          <label for="projectNameInput">Project Name</label>
+          <input id="projectNameInput" type="text" required placeholder="Q1 API Migration" />
+        </div>
+        <div class="field">
+          <label for="projectDescInput">Description</label>
+          <textarea id="projectDescInput" rows="3" placeholder="Goals, scope, and deliverables..."></textarea>
+        </div>
+        <div class="field">
+          <label for="projectMembersInput">Invite Team Emails (comma-separated, optional)</label>
+          <input id="projectMembersInput" type="text" placeholder="marcus@demo.com, sofia@demo.com" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Project</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Member Modal -->
+  <div class="modal-backdrop hidden" id="inviteModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Add Project Member</h3>
+        <button type="button" class="btn-icon" id="closeInviteModal">&times;</button>
+      </div>
+      <form id="inviteForm" class="stack">
+        <div class="field">
+          <label for="inviteEmailInput">Member Email</label>
+          <input id="inviteEmailInput" type="email" required placeholder="marcus@demo.com" list="knownUsersDatalist" />
+          <datalist id="knownUsersDatalist"></datalist>
+        </div>
+        <p class="error-text hidden" id="inviteError"></p>
+        <button type="submit" class="btn btn-primary btn-block">Add to Project</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Task Modal -->
+  <div class="modal-backdrop hidden" id="newTaskModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Task Card</h3>
+        <button type="button" class="btn-icon" id="closeNewTaskModal">&times;</button>
+      </div>
+      <form id="newTaskForm" class="stack">
+        <div class="field">
+          <label for="newTaskTitle">Task Title</label>
+          <input id="newTaskTitle" type="text" required placeholder="Implement OAuth callback handler" />
+        </div>
+        <div class="field">
+          <label for="newTaskDesc">Description</label>
+          <textarea id="newTaskDesc" rows="3" placeholder="Acceptance criteria and notes..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="newTaskStatus">Column</label>
+            <select id="newTaskStatus">
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newTaskPriority">Priority</label>
+            <select id="newTaskPriority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="newTaskAssignee">Assignee</label>
+            <select id="newTaskAssignee"></select>
+          </div>
+          <div class="field">
+            <label for="newTaskDue">Due Date</label>
+            <input id="newTaskDue" type="date" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Task</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Task Detail & Comments Modal -->
+  <div class="modal-backdrop hidden" id="taskDetailModal">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="detailModalHeading">Task Details</h3>
+        <button type="button" class="btn-icon" id="closeTaskDetailModal">&times;</button>
+      </div>
+      <div id="taskDetailBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
